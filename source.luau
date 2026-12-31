@@ -2164,44 +2164,35 @@ function Library:CreateWindow(config)
 				stretch(sections)
 			end
 
-			-- Section title attached to block; no underline — lighter text only
-			local headerH = if Library.Mobile then 22 else 20
-			local header = frame(box, "Section", {
-				Position = UDim2.fromOffset(0, 0),
-				Size = UDim2.new(1, 0, 0, headerH),
-				ZIndex = 2,
-			})
-			label(header, tostring(opts.Name or "section"), function()
-				-- lighter than normal labels (blend Text toward Shine/white)
-				return Theme.Text:Lerp(Theme.Shine or Color3.new(1, 1, 1), 0.45)
-			end, {
-				Position = UDim2.fromOffset(8, 0),
-				Size = UDim2.new(1, -16, 1, 0),
-				Font = Enum.Font.GothamBold,
-				TextSize = Library.TitleSize,
-				ZIndex = 3,
-			})
-
 			local inner
 			if fixed then
 				inner = new("ScrollingFrame", {
 					BackgroundTransparency = 1,
-					Position = UDim2.fromOffset(0, headerH),
-					Size = UDim2.new(1, 0, 1, -headerH),
+					Position = UDim2.fromOffset(0, 0),
+					Size = UDim2.fromScale(1, 1),
 					CanvasSize = UDim2.new(),
 					AutomaticCanvasSize = Enum.AutomaticSize.Y,
 					ScrollBarThickness = if Library.Mobile then 4 else 2,
 				}, box)
 				paint(inner, "ScrollBarImageColor3", "Accent")
 				list(inner)
-				pad(inner, 8, 4, 8, 4)
+				pad(inner, 8, 6, 8, 4)
 			else
 				inner = frame(box, nil, {Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y})
 				list(inner)
-				-- spacer so content sits under the attached header
-				frame(inner, nil, {Size = UDim2.new(1, 0, 0, headerH), LayoutOrder = order()})
-				pad(inner, 8, 0, 8, 5)
+				pad(inner, 8, 6, 8, 5)
 			end
+
+			-- Title only (lighter text, no underline, no header bar)
+			label(inner, tostring(opts.Name or "section"), function()
+				return Theme.Text:Lerp(Theme.Shine or Color3.new(1, 1, 1), 0.45)
+			end, {
+				Size = UDim2.new(1, 0, 0, if Library.Mobile then 18 else 16),
+				Font = Enum.Font.GothamBold,
+				TextSize = Library.TitleSize,
+				LayoutOrder = order(),
+			})
+
 			return container(inner)
 		end
 
