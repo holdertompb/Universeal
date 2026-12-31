@@ -24,18 +24,19 @@ local Library = {
 	PlayerStatus = {}, -- [UserId] = "Friendly" | "Priority" | "Enemy" | "Whitelist"
 	DragSpeed = 18, -- lower is floatier
 	Effects = {
-		Glimmer = true, GlimmerSpeed = 62, GlimmerSpacing = 240,
-		TitleColor = true, ColorSpeed = 1.1, ColorA = rgb(150, 205, 255), ColorB = rgb(255, 255, 255),
+		Glimmer = false, GlimmerSpeed = 62, GlimmerSpacing = 240,
+		TitleColor = true, ColorSpeed = 1.1, ColorA = rgb(220, 220, 220), ColorB = rgb(255, 255, 255),
 		TitleWave = true, WaveSpeed = 4, WaveHeight = 1,
 	},
 	Theme = {
-		Accent = rgb(186, 201, 220), Text = rgb(204, 204, 208), Unselected = rgb(140, 141, 150),
-		Inactive = rgb(88, 88, 96), Stroke = rgb(0, 0, 0), Background = rgb(19, 18, 23),
-		Page = rgb(17, 17, 19), Section = rgb(18, 18, 21), Element = rgb(28, 28, 33),
-		Border = rgb(34, 33, 40), Shine = rgb(255, 255, 255),
+		-- neutral darks (no blue tint)
+		Accent = rgb(200, 200, 205), Text = rgb(210, 210, 214), Unselected = rgb(140, 140, 145),
+		Inactive = rgb(88, 88, 92), Stroke = rgb(0, 0, 0), Background = rgb(18, 18, 18),
+		Page = rgb(14, 14, 14), Section = rgb(20, 20, 20), Element = rgb(30, 30, 30),
+		Border = rgb(40, 40, 40), Shine = rgb(255, 255, 255),
 	},
 	Presets = {
-		ascent = {Accent = rgb(186, 201, 220), Shine = rgb(255, 255, 255)},
+		ascent = {Accent = rgb(200, 200, 205), Shine = rgb(255, 255, 255)},
 		rose = {Accent = rgb(226, 170, 188), Shine = rgb(255, 225, 235)},
 		mint = {Accent = rgb(166, 218, 196), Shine = rgb(220, 255, 240)},
 		amber = {Accent = rgb(224, 192, 128), Shine = rgb(255, 240, 205)},
@@ -1988,7 +1989,18 @@ function Library:CreateWindow(config)
 	shine(main)
 	new("TextButton", {Modal = true, Text = "", BackgroundTransparency = 1, Size = UDim2.new()}, main)
 
-	local top = button(main, nil, {Size = UDim2.new(1, 0, 0, 28)})
+	-- accent strip across the very top of the window
+	local TOP_ACCENT_H = 3
+	frame(main, "Accent", {
+		Size = UDim2.new(1, 0, 0, TOP_ACCENT_H),
+		Position = UDim2.fromOffset(0, 0),
+		ZIndex = 12,
+	})
+
+	local top = button(main, nil, {
+		Position = UDim2.fromOffset(0, TOP_ACCENT_H),
+		Size = UDim2.new(1, 0, 0, 28),
+	})
 	makeMovable(top, main)
 
 	local letters, x = {}, 10
@@ -2020,10 +2032,10 @@ function Library:CreateWindow(config)
 		return Theme.Unselected
 	end)
 
-	local tabBar = frame(main, nil, {Position = UDim2.fromOffset(8, 28), Size = UDim2.new(1, -16, 0, 20), ZIndex = 3})
+	local tabBar = frame(main, nil, {Position = UDim2.fromOffset(8, 28 + TOP_ACCENT_H), Size = UDim2.new(1, -16, 0, 20), ZIndex = 3})
 	local indicator = frame(tabBar, "Page", {Size = UDim2.new(0, 0, 0, 20), Visible = false})
 	cap(indicator, 20, "Page")
-	local pageArea = frame(main, "Page", {Position = UDim2.fromOffset(8, 48), Size = UDim2.new(1, -16, 1, -56), ClipsDescendants = false})
+	local pageArea = frame(main, "Page", {Position = UDim2.fromOffset(8, 48 + TOP_ACCENT_H), Size = UDim2.new(1, -16, 1, -(56 + TOP_ACCENT_H)), ClipsDescendants = false})
 	stroke(pageArea)
 
 	local window = {Main = main, Tabs = {}, Current = nil, Visible = true}
