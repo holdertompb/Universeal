@@ -44,6 +44,29 @@ local Library = {
 }
 local Theme = Library.Theme
 
+-- Mobile / touch-first UI scaling
+local function detectMobile()
+	local ok, cam = pcall(function()
+		return workspace.CurrentCamera
+	end)
+	local vs = (ok and cam and cam.ViewportSize) or Vector2.new(1280, 720)
+	local touch = UIS.TouchEnabled == true
+	local noKeyboard = UIS.KeyboardEnabled ~= true
+	local noMouse = UIS.MouseEnabled ~= true
+	if touch and (noKeyboard or noMouse) then
+		return true
+	end
+	if touch and math.min(vs.X, vs.Y) <= 720 then
+		return true
+	end
+	return false
+end
+Library.Mobile = detectMobile()
+if Library.Mobile then
+	Library.TextSize = 12
+	Library.TitleSize = 11
+	Library.DragSpeed = 22
+end
 
 local function waveColor(t, i)
 	local E = Library.Effects
@@ -505,7 +528,11 @@ local function container(parentFrame)
 end
 
 local function row(self, height)
-	return frame(self.Frame, nil, {Size = UDim2.new(1, 0, 0, height), LayoutOrder = order()})
+	local h = height or 18
+	if Library.Mobile then
+		h = math.max(h, math.floor(h * 1.4 + 0.5))
+	end
+	return frame(self.Frame, nil, {Size = UDim2.new(1, 0, 0, h), LayoutOrder = order()})
 end
 
 local function register(opts, kind, get, set)
@@ -683,7 +710,7 @@ function Container:Slider(opts)
 	local anchors, handles = {}, {}
 	for i = 1, if ranged then 2 else 1 do
 		anchors[i] = frame(bar, nil, {Size = UDim2.new(0, 0, 1, 0), ZIndex = 2})
-		handles[i] = frame(anchors[i], "Shine", {Position = UDim2.fromOffset(-1, 0), Size = UDim2.fromOffset(3, 12)})
+		handles[i] = frame(anchors[i], "Shine", {Position = UDim2.fromOffset(if Library.Mobile then -3 else -1, 0), Size = UDim2.fromOffset(if Library.Mobile then 7 else 3, if Library.Mobile then 18 else 12)})
 	end
 	local text = label(bar, "", "Text", {TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3, TextStrokeTransparency = 0.2,
 		Font = Enum.Font.GothamBold, TextSize = 11})
@@ -1132,10 +1159,24 @@ local function keybind(parent, opts, toggle)
 		if opts.IsActive then return opts.IsActive() end
 		return bind.Active
 	end
+	local pressClock = 0
+	b.InputBegan:Connect(function(input)
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+			return
+		end
+		pressClock = os.clock()
+	end)
 	b.MouseButton1Click:Connect(function()
+		-- long-press on mobile opens mode menu (no reliable right-click)
+		if Library.Mobile and (os.clock() - pressClock) >= 0.45 then
+			modes:Open(b)
+			return
+		end
 		text.Text = "[...]"
 		capturing = true
-		glide(b, "Size", UDim2.fromOffset(math.ceil(textWidth(text.Text).X) + 2, 14))
+		local padX = if Library.Mobile then 10 else 2
+		local h = if Library.Mobile then 18 else 14
+		glide(b, "Size", UDim2.fromOffset(math.ceil(textWidth(text.Text).X) + padX, h))
 		task.defer(function() Library._capture = function(name)
 			Library._capture = nil
 			set({Key = if name == "Escape" or name == "Backspace" then "None" else name})
@@ -1224,7 +1265,7 @@ function Container:Toggle(opts)
 		return self
 	end
 	function option:Settings(width)
-		local gear = button(right, nil, {Size = UDim2.fromOffset(12, 12), LayoutOrder = -1})
+		local gear = button(right, nil, {Size = UDim2.fromOffset(if Library.Mobile then 22 else 12, if Library.Mobile then 22 else 12), LayoutOrder = -1})
 		local icon = label(gear, "⚙", "Text", {TextXAlignment = Enum.TextXAlignment.Center, TextSize = 14})
 		local popup = newPopup(width or 180)
 		label(frame(popup.Body, nil, {Size = UDim2.new(1, 0, 0, 22), LayoutOrder = order()}), opts.Name .. " Settings", "Text",
@@ -1927,6 +1968,13 @@ function Library:CreateWindow(config)
 	local view = workspace.CurrentCamera.ViewportSize
 	local DESIGN_HEIGHT = 428 -- the height that Section({Height = ...}) values are written for
 	local minSize, maxSize = config.MinSize or Vector2.new(480, 446), config.MaxSize or Vector2.new(780, 680)
+	if Library.Mobile then
+		minSize = config.MinSize or Vector2.new(280, 320)
+		maxSize = config.MaxSize or Vector2.new(math.max(320, view.X - 12), math.max(360, view.Y - 12))
+		if not config.Size then
+			config.Size = Vector2.new(math.min(view.X - 16, 420), math.min(view.Y - 48, 520))
+		end
+	end
 	local function even(v) return math.floor(v / 2) * 2 end
 	local function clampSize(w, h)
 		local mw, mh = math.min(maxSize.X, view.X - 16), math.min(maxSize.Y, view.Y - 16)
@@ -2097,7 +2145,8 @@ function Library:CreateWindow(config)
 			local col = new("ScrollingFrame", {BackgroundTransparency = 1, ScrollBarThickness = 0, CanvasSize = UDim2.new(),
 				AutomaticCanvasSize = Enum.AutomaticSize.Y, Position = UDim2.new(), Size = UDim2.fromScale(1, 1)}, wrap)
 			list(col, 8)
-			pad(col, 1, 1, 1, 1)
+			-- top pad so folder-tab section headers are not clipped
+			pad(col, 1, if Library.Mobile then 14 else 12, 1, 1)
 			columns[side] = col
 			tab.Columns[i] = {Frame = wrap, Home = home, Scale = scale}
 		end
@@ -2115,19 +2164,56 @@ function Library:CreateWindow(config)
 				table.insert(sections, {box = box, base = fixed})
 				stretch(sections)
 			end
+
+			-- Folder-tab style title (sticks out; no white pipe line)
+			local titleStr = tostring(opts.Name or "section")
+			local titleW = math.ceil(textWidth(titleStr, Library.TitleSize).X) + 22
+			titleW = math.clamp(titleW, 52, 220)
+			local tabH = if Library.Mobile then 20 else 18
+			local tabHdr = frame(box, "Element", {
+				Position = UDim2.fromOffset(10, -math.floor(tabH * 0.55)),
+				Size = UDim2.fromOffset(titleW, tabH),
+				ZIndex = 8,
+			})
+			corner(tabHdr, 5)
+			stroke(tabHdr)
+			frame(tabHdr, "Element", {
+				Position = UDim2.new(0, 1, 1, -3),
+				Size = UDim2.new(1, -2, 0, 6),
+				ZIndex = 9,
+				BorderSizePixel = 0,
+			})
+			frame(tabHdr, "Accent", {
+				Position = UDim2.new(0, 5, 1, -2),
+				Size = UDim2.new(1, -10, 0, 2),
+				ZIndex = 10,
+			})
+			label(tabHdr, titleStr, "Text", {
+				Font = Enum.Font.GothamBold,
+				TextSize = Library.TitleSize,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				Size = UDim2.fromScale(1, 1),
+				ZIndex = 11,
+			})
+
 			local inner
+			local topPad = math.floor(tabH * 0.5) + 6
 			if fixed then
-				label(box, "| " .. opts.Name, "Text", {Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -16, 0, 26), Font = Enum.Font.GothamBold, TextSize = Library.TitleSize})
-				inner = new("ScrollingFrame", {BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 1, -27),
-					CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 2}, box)
+				inner = new("ScrollingFrame", {
+					BackgroundTransparency = 1,
+					Position = UDim2.fromOffset(0, topPad),
+					Size = UDim2.new(1, 0, 1, -(topPad + 1)),
+					CanvasSize = UDim2.new(),
+					AutomaticCanvasSize = Enum.AutomaticSize.Y,
+					ScrollBarThickness = if Library.Mobile then 4 else 2,
+				}, box)
 				paint(inner, "ScrollBarImageColor3", "Accent")
 				list(inner)
-				pad(inner, 8, 0, 8, 4)
+				pad(inner, 8, 2, 8, 4)
 			else
 				inner = frame(box, nil, {Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y})
 				list(inner)
-				pad(inner, 8, 0, 8, 5)
-				label(frame(inner, nil, {Size = UDim2.new(1, 0, 0, 26), LayoutOrder = order()}), "| " .. opts.Name, "Text", {Font = Enum.Font.GothamBold, TextSize = Library.TitleSize})
+				pad(inner, 8, topPad, 8, 5)
 			end
 			return container(inner)
 		end
