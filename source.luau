@@ -2164,22 +2164,19 @@ function Library:CreateWindow(config)
 				stretch(sections)
 			end
 
-			-- Linoria-style: title is the top of the section block (attached, no pipe, no floating tab)
+			-- Section title attached to block; no underline — lighter text only
 			local headerH = if Library.Mobile then 22 else 20
 			local header = frame(box, "Section", {
 				Position = UDim2.fromOffset(0, 0),
 				Size = UDim2.new(1, 0, 0, headerH),
 				ZIndex = 2,
 			})
-			-- thin accent under the title (part of the same block)
-			frame(header, "Accent", {
-				Position = UDim2.new(0, 0, 1, -1),
-				Size = UDim2.new(1, 0, 0, 1),
-				ZIndex = 3,
-			})
-			label(header, tostring(opts.Name or "section"), "Text", {
+			label(header, tostring(opts.Name or "section"), function()
+				-- lighter than normal labels (blend Text toward Shine/white)
+				return Theme.Text:Lerp(Theme.Shine or Color3.new(1, 1, 1), 0.45)
+			end, {
 				Position = UDim2.fromOffset(8, 0),
-				Size = UDim2.new(1, -16, 1, -1),
+				Size = UDim2.new(1, -16, 1, 0),
 				Font = Enum.Font.GothamBold,
 				TextSize = Library.TitleSize,
 				ZIndex = 3,
