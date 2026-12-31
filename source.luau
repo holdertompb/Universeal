@@ -2145,8 +2145,7 @@ function Library:CreateWindow(config)
 			local col = new("ScrollingFrame", {BackgroundTransparency = 1, ScrollBarThickness = 0, CanvasSize = UDim2.new(),
 				AutomaticCanvasSize = Enum.AutomaticSize.Y, Position = UDim2.new(), Size = UDim2.fromScale(1, 1)}, wrap)
 			list(col, 8)
-			-- top pad so folder-tab section headers are not clipped
-			pad(col, 1, if Library.Mobile then 14 else 12, 1, 1)
+			pad(col, 1, 1, 1, 1)
 			columns[side] = col
 			tab.Columns[i] = {Frame = wrap, Home = home, Scale = scale}
 		end
@@ -2165,55 +2164,46 @@ function Library:CreateWindow(config)
 				stretch(sections)
 			end
 
-			-- Folder-tab style title (sticks out; no white pipe line)
-			local titleStr = tostring(opts.Name or "section")
-			local titleW = math.ceil(textWidth(titleStr, Library.TitleSize).X) + 22
-			titleW = math.clamp(titleW, 52, 220)
-			local tabH = if Library.Mobile then 20 else 18
-			local tabHdr = frame(box, "Element", {
-				Position = UDim2.fromOffset(10, -math.floor(tabH * 0.55)),
-				Size = UDim2.fromOffset(titleW, tabH),
-				ZIndex = 8,
+			-- Linoria-style: title is the top of the section block (attached, no pipe, no floating tab)
+			local headerH = if Library.Mobile then 22 else 20
+			local header = frame(box, "Section", {
+				Position = UDim2.fromOffset(0, 0),
+				Size = UDim2.new(1, 0, 0, headerH),
+				ZIndex = 2,
 			})
-			corner(tabHdr, 5)
-			stroke(tabHdr)
-			frame(tabHdr, "Element", {
-				Position = UDim2.new(0, 1, 1, -3),
-				Size = UDim2.new(1, -2, 0, 6),
-				ZIndex = 9,
-				BorderSizePixel = 0,
+			-- thin accent under the title (part of the same block)
+			frame(header, "Accent", {
+				Position = UDim2.new(0, 0, 1, -1),
+				Size = UDim2.new(1, 0, 0, 1),
+				ZIndex = 3,
 			})
-			frame(tabHdr, "Accent", {
-				Position = UDim2.new(0, 5, 1, -2),
-				Size = UDim2.new(1, -10, 0, 2),
-				ZIndex = 10,
-			})
-			label(tabHdr, titleStr, "Text", {
+			label(header, tostring(opts.Name or "section"), "Text", {
+				Position = UDim2.fromOffset(8, 0),
+				Size = UDim2.new(1, -16, 1, -1),
 				Font = Enum.Font.GothamBold,
 				TextSize = Library.TitleSize,
-				TextXAlignment = Enum.TextXAlignment.Center,
-				Size = UDim2.fromScale(1, 1),
-				ZIndex = 11,
+				ZIndex = 3,
 			})
 
 			local inner
-			local topPad = math.floor(tabH * 0.5) + 6
 			if fixed then
 				inner = new("ScrollingFrame", {
 					BackgroundTransparency = 1,
-					Position = UDim2.fromOffset(0, topPad),
-					Size = UDim2.new(1, 0, 1, -(topPad + 1)),
+					Position = UDim2.fromOffset(0, headerH),
+					Size = UDim2.new(1, 0, 1, -headerH),
 					CanvasSize = UDim2.new(),
 					AutomaticCanvasSize = Enum.AutomaticSize.Y,
 					ScrollBarThickness = if Library.Mobile then 4 else 2,
 				}, box)
 				paint(inner, "ScrollBarImageColor3", "Accent")
 				list(inner)
-				pad(inner, 8, 2, 8, 4)
+				pad(inner, 8, 4, 8, 4)
 			else
 				inner = frame(box, nil, {Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y})
 				list(inner)
-				pad(inner, 8, topPad, 8, 5)
+				-- spacer so content sits under the attached header
+				frame(inner, nil, {Size = UDim2.new(1, 0, 0, headerH), LayoutOrder = order()})
+				pad(inner, 8, 0, 8, 5)
 			end
 			return container(inner)
 		end
